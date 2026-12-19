@@ -493,6 +493,30 @@ DockPage {
                 navigationSection: historyPanel.navigationSection
                 navigationOrderStart: historyPanel.contentNavigationPanelOrderStart
             }
+        },
+        DockPanel {
+            id: imageViewerPanel
+
+            objectName: root.pageModel.imageViewerPanelName()
+            title: qsTrc("appshell", "Image viewer")
+
+            navigationSection: root.navigationPanelSec(imageViewerPanel.location)
+
+            height: 240
+            minimumHeight: root.horizontalPanelMinHeight
+            maximumHeight: root.horizontalPanelMaxHeight
+
+            groupName: root.horizontalPanelsGroup
+            location: Location.Bottom
+
+            visible: true
+
+            dropDestinations: root.horizontalPanelDropDestinations
+
+            ImageViewerPanel {
+                navigationSection: imageViewerPanel.navigationSection
+                navigationOrderStart: imageViewerPanel.contentNavigationPanelOrderStart
+            }
         }
     ]
 

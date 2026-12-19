@@ -13,6 +13,7 @@
 #include "../../iimporter.h"
 #include "importexport/labels/ilabelsimporter.h"
 
+#include <map>
 #include <memory>
 
 namespace au::importexport {
@@ -32,9 +33,13 @@ public:
     FileInfo fileInfo(const muse::io::path_t& filePath) override;
 
     bool import(const muse::io::path_t& filePath) override;
+    bool importRaw(const muse::io::path_t& filePath, const RawImportOptions& options) override;
     bool importIntoTrack(const muse::io::path_t& filePath, trackedit::TrackId dstTrackId, muse::secs_t startTime) override;
     bool importFromSystemClipboard(const std::vector<muse::io::path_t>& filePaths, muse::secs_t startTime) override;
     std::vector<std::string> supportedExtensions() const override;
+
+    std::optional<RawImportOptions> rawImportOptions(trackedit::TrackId trackId) const override;
+    muse::async::Channel<trackedit::TrackId, RawImportOptions> rawImported() const override;
 
 private:
     bool isProjectEmpty() const;
@@ -45,5 +50,7 @@ private:
     void addImportedTracks(const muse::io::path_t& fileName, TrackHolders&& newTracks, std::vector<WaveTrack*>* outWaveTracks = nullptr);
 
     const std::unique_ptr<TempoDetection> m_tempoDetection;
+    std::map<trackedit::TrackId, RawImportOptions> m_rawImportOptions;
+    muse::async::Channel<trackedit::TrackId, RawImportOptions> m_rawImported;
 };
 }

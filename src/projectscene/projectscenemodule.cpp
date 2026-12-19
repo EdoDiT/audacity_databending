@@ -82,6 +82,8 @@
 #include "view/toolbars/playbacktoolbarcustomiseitem.h"
 
 #include "view/historypanel/historypanelmodel.h"
+#include "view/imageviewer/imageviewermodel.h"
+#include "view/imageviewer/imagevieweritem.h"
 
 #include "view/trackruler/trackrulermodel.h"
 
@@ -223,6 +225,10 @@ void ProjectSceneModule::registerUiTypes()
 
     // history panel
     qmlRegisterType<HistoryPanelModel>("Audacity.ProjectScene", 1, 0, "HistoryPanelModel");
+
+    // image viewer
+    qmlRegisterType<ImageViewerModel>("Audacity.ProjectScene", 1, 0, "ImageViewerModel");
+    qmlRegisterType<ImageViewerCanvas>("Audacity.ProjectScene", 1, 0, "ImageViewerCanvas");
 
     //track ruler
     qmlRegisterType<TrackRulerModel>("Audacity.ProjectScene", 1, 0, "TrackRulerModel");

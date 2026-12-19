@@ -91,6 +91,7 @@ private:
     muse::Ret openCloudProject(const muse::rcommand::Params& params);
     muse::Ret openCloudProject(const QString& cloudProjectId, const QString& snapshotId);
     muse::Ret importFiles(const muse::rcommand::Params& params);
+    muse::Ret importRawData();
     muse::Ret importFile(const ImportFileCommand& command);
 
     muse::Ret importStartupMedia(const muse::rcommand::Params& params);

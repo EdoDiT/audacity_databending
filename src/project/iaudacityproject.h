@@ -11,6 +11,7 @@
 #include "trackedit/itrackeditproject.h"
 #include "types/projecttypes.h"
 #include "projectscene/iprojectviewstate.h"
+#include "importexport/import/types/importtypes.h"
 
 namespace au::project {
 class IAudacityProject
@@ -22,6 +23,12 @@ public:
     virtual muse::Ret load(const muse::io::path_t& path, bool forceMode = false, const std::string& format = "") = 0;
     virtual muse::Ret import(const muse::io::path_t& path, bool forceMode = false) = 0;
     virtual muse::Ret import(const std::vector<muse::io::path_t>& paths, bool forceMode = false) = 0;
+    virtual muse::Ret importRaw(const muse::io::path_t& path, const importexport::RawImportOptions& options)
+    {
+        Q_UNUSED(path);
+        Q_UNUSED(options);
+        return muse::make_ret(muse::Ret::Code::NotSupported);
+    }
     virtual muse::Ret importIntoTrack(const muse::io::path_t& filePath, trackedit::TrackId dstTrackId, muse::secs_t startTime) = 0;
     virtual muse::Ret importIntoTracks(const std::vector<muse::io::path_t>& filePaths, const std::vector<trackedit::TrackId>& dstTrackIds,
                                        muse::secs_t startTime) = 0;

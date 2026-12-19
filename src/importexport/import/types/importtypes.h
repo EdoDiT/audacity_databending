@@ -39,4 +39,25 @@ enum class LoopAction
     MatchLoopToProject,
     DoNothing,
 };
+
+enum class RawSampleEncoding
+{
+    Unsigned8Bit = 0,
+    Signed8Bit,
+    Signed16Bit,
+    Signed24Bit,
+    Signed32Bit,
+    Float32Bit,
+    ULaw,
+    ALaw
+};
+
+struct RawImportOptions
+{
+    RawSampleEncoding encoding = RawSampleEncoding::Unsigned8Bit;
+    bool bigEndian = false;
+    int channels = 2;
+    int64_t byteOffset = 0;
+    int sampleRate = 44100;
+};
 }

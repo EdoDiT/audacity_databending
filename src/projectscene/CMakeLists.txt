@@ -229,6 +229,11 @@ set(MODULE_SRC
     ${CMAKE_CURRENT_LIST_DIR}/view/historypanel/historypanelmodel.cpp
     ${CMAKE_CURRENT_LIST_DIR}/view/historypanel/historypanelmodel.h
 
+    ${CMAKE_CURRENT_LIST_DIR}/view/imageviewer/imageviewermodel.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/view/imageviewer/imageviewermodel.h
+    ${CMAKE_CURRENT_LIST_DIR}/view/imageviewer/imagevieweritem.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/view/imageviewer/imagevieweritem.h
+
     ${CMAKE_CURRENT_LIST_DIR}/view/trackruler/dblogmonoruler.cpp
     ${CMAKE_CURRENT_LIST_DIR}/view/trackruler/dblogmonoruler.h
     ${CMAKE_CURRENT_LIST_DIR}/view/trackruler/dblogstereoruler.cpp

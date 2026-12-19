@@ -11,6 +11,7 @@
         <file>qml/Audacity/Project/internal/ProjectsPage/CloudProjectIndicatorButton.qml</file>
         <file>qml/Audacity/Project/internal/ProjectsPage/ProjectThumbnail.qml</file>
         <file>qml/Audacity/Project/AskLocationTypeDialog.qml</file>
+        <file>qml/Audacity/Project/ImportRawDialog.qml</file>
         <file>qml/Audacity/Project/SaveToCloudDialog.qml</file>
         <file>qml/Audacity/Project/CloudProjectSyncDialog.qml</file>
         <file>qml/Audacity/Project/internal/SaveToCloud/SaveLocationOption.qml</file>

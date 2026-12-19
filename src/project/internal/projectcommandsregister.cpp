@@ -197,6 +197,16 @@ const std::vector<CommandInfo> commandInfos = {
         Availability::UI
     },
     CommandInfo{
+        PROJECT_IMPORT_RAW_COMMAND,
+        //: Command title: shown as a menu item or a button label; keep it short
+        TranslatableString("command", "&Raw Data…"),
+        //: Command description: the name of the command outside menus
+        TranslatableString("command_description", "Import raw data"),
+        InputSchema(),
+        Decoration(),
+        Availability::UI
+    },
+    CommandInfo{
         PROJECT_EXPORT_MIDI_COMMAND,
         //: Command title: shown as a menu item or a button label; keep it short
         TranslatableString("command", "&Export MIDI"),

@@ -120,6 +120,19 @@ Ret Audacity4Project::import(const muse::io::path_t& path, const bool forceMode)
     return ok;
 }
 
+Ret Audacity4Project::importRaw(const muse::io::path_t& path, const importexport::RawImportOptions& options)
+{
+    if (!importer()->importRaw(path, options)) {
+        return make_ret(Ret::Code::InternalError);
+    }
+
+    const std::string importInfo = muse::qtrc("project", "Imported raw data “%1”")
+                                   .arg(path.toString()).toStdString();
+    projectHistory()->pushHistoryState(importInfo, muse::trc("project", "Import Raw Data"));
+
+    return make_ret(Ret::Code::Ok);
+}
+
 Ret Audacity4Project::import(const std::vector<muse::io::path_t>& paths, bool forceMode)
 {
     muse::Ret ret = muse::make_ret(Ret::Code::Ok);

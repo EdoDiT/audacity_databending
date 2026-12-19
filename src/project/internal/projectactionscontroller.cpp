@@ -105,6 +105,7 @@ void ProjectActionsController::init()
     cd->onRequest(this, PROJECT_OPEN_CLOUD_COMMAND, [this](const Params& params) { return openCloudProject(params); });
     cd->onRequest(this, PROJECT_CLEAR_RECENT_COMMAND, [this]() { return clearRecentProjects(); });
     cd->onRequest(this, PROJECT_IMPORT_COMMAND, [this](const Params& params) { return importFiles(params); });
+    cd->onRequest(this, PROJECT_IMPORT_RAW_COMMAND, [this]() { return importRawData(); });
     cd->onRequest<ImportFileCommand>(this, [this](const ImportFileCommand& command) { return importFile(command); });
     cd->onRequest(this, PROJECT_IMPORT_STARTUP_MEDIA_COMMAND, [this](const Params& params) { return importStartupMedia(params); });
 
@@ -372,6 +373,50 @@ muse::Ret ProjectActionsController::importFiles(const Params& params)
     }
 
     return project->import(filePaths);
+}
+
+muse::Ret ProjectActionsController::importRawData()
+{
+    const IAudacityProjectPtr project = globalContext()->currentProject();
+    if (!project) {
+        return make_ret(Ret::Code::NotSupported);
+    }
+
+    io::path_t defaultDir = configuration()->lastOpenedProjectsPath();
+    if (defaultDir.empty()) {
+        defaultDir = configuration()->userProjectsPath();
+    }
+    if (defaultDir.empty()) {
+        defaultDir = configuration()->defaultUserProjectsPath();
+    }
+
+    const std::vector<std::string> filter {
+        trc("global", "All files") + " (*)"
+    };
+
+    const io::paths_t filePaths = interactive()->selectOpeningFilesSync(
+        muse::trc("project", "Import Raw Data"), defaultDir, filter, QFileDialog::HideNameFilterDetails);
+
+    if (filePaths.empty()) {
+        return make_ret(Ret::Code::Cancel);
+    }
+
+    configuration()->setLastOpenedProjectsPath(io::dirpath(filePaths.front()));
+
+    RetVal<Val> rv = interactive()->openSync(UriQuery("audacity://project/importraw"));
+    if (!rv.ret) {
+        return rv.ret;
+    }
+
+    const QVariantMap map = rv.val.toQVariant().toMap();
+    importexport::RawImportOptions options;
+    options.encoding = static_cast<importexport::RawSampleEncoding>(map.value(QStringLiteral("encoding"), 0).toInt());
+    options.bigEndian = map.value(QStringLiteral("bigEndian"), false).toBool();
+    options.channels = map.value(QStringLiteral("channels"), 2).toInt();
+    options.byteOffset = map.value(QStringLiteral("byteOffset"), 0).toLongLong();
+    options.sampleRate = map.value(QStringLiteral("sampleRate"), 44100).toInt();
+
+    return project->importRaw(filePaths.front(), options);
 }
 
 muse::Ret ProjectActionsController::importFile(const ImportFileCommand& command)

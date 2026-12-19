@@ -253,7 +253,10 @@ MenuItem* AppMenuModel::makeFileMenu()
 
         makeSeparator(),
 
-        makeMenuItem(PROJECT_IMPORT_COMMAND),
+        makeMenu(TranslatableString("appshell-menu-file", "&Import"), {
+            makeMenuItem(PROJECT_IMPORT_COMMAND),
+            makeMenuItem(PROJECT_IMPORT_RAW_COMMAND),
+        }, "menu-file-import"),
 
         makeSeparator(),
 
@@ -345,6 +348,7 @@ MenuItem* AppMenuModel::makeViewMenu()
               << makeMenuItem(projectscene::PROJECTSCENE_OPEN_LABEL_EDITOR_COMMAND)
               << makeMenuItem(PROJECT_OPEN_METADATA_DIALOG_COMMAND)
               << makeMenuItem(APP_TOGGLE_HISTORY_PANEL_COMMAND)
+              << makeMenuItem(APP_TOGGLE_IMAGE_VIEWER_PANEL_COMMAND)
               << makeSeparator()
 #ifdef MUSE_MODULE_WORKSPACE
         << makeMenu(TranslatableString("appshell-menu-view", "W&orkspaces"),

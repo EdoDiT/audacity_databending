@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+#include "async/channel.h"
 #include "io/path.h"
 #include "modularity/imoduleinterface.h"
 
@@ -16,8 +18,12 @@ public:
 
     virtual FileInfo fileInfo(const muse::io::path_t& filePath) = 0;
     virtual bool import(const muse::io::path_t& filePath) = 0;
+    virtual bool importRaw(const muse::io::path_t& filePath, const RawImportOptions& options) = 0;
     virtual bool importIntoTrack(const muse::io::path_t& filePath, trackedit::TrackId dstTrackId, trackedit::secs_t startTime) = 0;
     virtual bool importFromSystemClipboard(const std::vector<muse::io::path_t>& filePaths, trackedit::secs_t startTime) = 0;
     virtual std::vector<std::string> supportedExtensions() const = 0;
+
+    virtual std::optional<RawImportOptions> rawImportOptions(trackedit::TrackId trackId) const = 0;
+    virtual muse::async::Channel<trackedit::TrackId, RawImportOptions> rawImported() const = 0;
 };
 }

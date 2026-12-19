@@ -1,5 +1,10 @@
 #include "au3importer.h"
 
+#include <QFile>
+#include <algorithm>
+#include <cstring>
+#include <vector>
+
 #include "framework/global/io/path.h"
 #include "global/log.h"
 #include "global/types/string.h"
@@ -189,6 +194,176 @@ bool au::importexport::Au3Importer::import(const muse::io::path_t& filePath)
     m_tempoDetection->onFilesImported({ filePath }, importedWaveTracks, dstTrackIds, acidTags, projectWasEmpty);
 
     return true;
+}
+
+bool au::importexport::Au3Importer::importRaw(const muse::io::path_t& filePath, const RawImportOptions& options)
+{
+    auto currentPrj = globalContext()->currentProject();
+    if (!currentPrj) {
+        return false;
+    }
+
+    QFile file(filePath.toQString());
+    if (!file.open(QIODevice::ReadOnly)) {
+        LOGE() << "Failed to open raw file: " << filePath;
+        return false;
+    }
+
+    const qint64 offset = std::max<qint64>(0, static_cast<qint64>(options.byteOffset));
+    if (offset >= file.size() || !file.seek(offset)) {
+        return false;
+    }
+
+    size_t bytesPerSample = 1;
+    switch (options.encoding) {
+    case RawSampleEncoding::Unsigned8Bit:
+    case RawSampleEncoding::Signed8Bit:
+    case RawSampleEncoding::ULaw:
+    case RawSampleEncoding::ALaw:
+        bytesPerSample = 1;
+        break;
+    case RawSampleEncoding::Signed16Bit:
+        bytesPerSample = 2;
+        break;
+    case RawSampleEncoding::Signed24Bit:
+        bytesPerSample = 3;
+        break;
+    case RawSampleEncoding::Signed32Bit:
+    case RawSampleEncoding::Float32Bit:
+        bytesPerSample = 4;
+        break;
+    }
+
+    const int channels = std::clamp(options.channels, 1, 2);
+    const int sampleRate = std::clamp(options.sampleRate, 100, 384000);
+    const size_t frameBytes = bytesPerSample * static_cast<size_t>(channels);
+
+    const QByteArray rawData = file.readAll();
+    const size_t totalBytes = static_cast<size_t>(rawData.size());
+    const size_t numFrames = totalBytes / frameBytes;
+    if (numFrames == 0) {
+        return false;
+    }
+
+    const auto* src = reinterpret_cast<const uint8_t*>(rawData.constData());
+
+    auto decodeSample = [&](const uint8_t* p) -> float {
+        switch (options.encoding) {
+        case RawSampleEncoding::Unsigned8Bit:
+            return (static_cast<float>(p[0]) - 128.0f) / 128.0f;
+        case RawSampleEncoding::Signed8Bit:
+            return static_cast<float>(static_cast<int8_t>(p[0])) / 128.0f;
+        case RawSampleEncoding::Signed16Bit: {
+            uint16_t u = options.bigEndian
+                         ? (static_cast<uint16_t>(p[0]) << 8) | static_cast<uint16_t>(p[1])
+                         : (static_cast<uint16_t>(p[1]) << 8) | static_cast<uint16_t>(p[0]);
+            return static_cast<float>(static_cast<int16_t>(u)) / 32768.0f;
+        }
+        case RawSampleEncoding::Signed24Bit: {
+            uint32_t u = options.bigEndian
+                         ? (static_cast<uint32_t>(p[0]) << 16) | (static_cast<uint32_t>(p[1]) << 8) | static_cast<uint32_t>(p[2])
+                         : (static_cast<uint32_t>(p[2]) << 16) | (static_cast<uint32_t>(p[1]) << 8) | static_cast<uint32_t>(p[0]);
+            if (u & 0x00800000u) {
+                u |= 0xFF000000u;
+            }
+            return static_cast<float>(static_cast<int32_t>(u)) / 8388608.0f;
+        }
+        case RawSampleEncoding::Signed32Bit: {
+            uint32_t u = options.bigEndian
+                         ? (static_cast<uint32_t>(p[0]) << 24) | (static_cast<uint32_t>(p[1]) << 16)
+                         | (static_cast<uint32_t>(p[2]) << 8) | static_cast<uint32_t>(p[3])
+                         : (static_cast<uint32_t>(p[3]) << 24) | (static_cast<uint32_t>(p[2]) << 16)
+                         | (static_cast<uint32_t>(p[1]) << 8) | static_cast<uint32_t>(p[0]);
+            return static_cast<float>(static_cast<double>(static_cast<int32_t>(u)) / 2147483648.0);
+        }
+        case RawSampleEncoding::Float32Bit: {
+            uint8_t buf[4];
+            if (options.bigEndian) {
+                buf[0] = p[3];
+                buf[1] = p[2];
+                buf[2] = p[1];
+                buf[3] = p[0];
+            } else {
+                std::memcpy(buf, p, 4);
+            }
+            float f = 0.0f;
+            std::memcpy(&f, buf, sizeof(float));
+            return f;
+        }
+        case RawSampleEncoding::ULaw: {
+            const uint8_t u = static_cast<uint8_t>(~p[0]);
+            const int sign = (u & 0x80) ? -1 : 1;
+            const int exponent = (u >> 4) & 0x07;
+            const int mantissa = u & 0x0F;
+            const int sample = (((mantissa << 3) + 0x84) << exponent) - 0x84;
+            return static_cast<float>(sign * sample) / 32768.0f;
+        }
+        case RawSampleEncoding::ALaw: {
+            const uint8_t a = static_cast<uint8_t>(p[0] ^ 0x55);
+            const int sign = (a & 0x80) ? 1 : -1;
+            const int exponent = (a >> 4) & 0x07;
+            const int mantissa = a & 0x0F;
+            const int sample = (exponent == 0)
+                               ? ((mantissa << 4) + 8)
+                               : (((mantissa << 4) + 0x108) << (exponent - 1));
+            return static_cast<float>(sign * sample) / 32768.0f;
+        }
+        }
+        return 0.0f;
+    };
+
+    std::vector<std::vector<float>> channelBuffers(static_cast<size_t>(channels));
+    for (int ch = 0; ch < channels; ++ch) {
+        channelBuffers[static_cast<size_t>(ch)].resize(numFrames);
+    }
+
+    for (size_t i = 0; i < numFrames; ++i) {
+        const uint8_t* framePtr = src + i * frameBytes;
+        for (int ch = 0; ch < channels; ++ch) {
+            channelBuffers[static_cast<size_t>(ch)][i] = decodeSample(framePtr + static_cast<size_t>(ch) * bytesPerSample);
+        }
+    }
+
+    Au3Project* project = reinterpret_cast<Au3Project*>(currentPrj->au3ProjectPtr());
+    auto track = WaveTrackFactory::Get(*project).Create(
+        static_cast<size_t>(channels), floatSample, static_cast<double>(sampleRate));
+
+    for (int ch = 0; ch < channels; ++ch) {
+        if (!track->Append(static_cast<size_t>(ch),
+                           reinterpret_cast<constSamplePtr>(channelBuffers[static_cast<size_t>(ch)].data()),
+                           floatSample, numFrames)) {
+            return false;
+        }
+    }
+    track->Flush();
+
+    TrackHolders newTracks;
+    newTracks.push_back(track);
+
+    std::vector<WaveTrack*> importedWaveTracks;
+    addImportedTracks(filePath, std::move(newTracks), &importedWaveTracks);
+
+    for (const auto* wt : importedWaveTracks) {
+        const auto id = static_cast<trackedit::TrackId>(wt->GetId());
+        m_rawImportOptions[id] = options;
+        m_rawImported.send(id, options);
+    }
+
+    return true;
+}
+
+std::optional<au::importexport::RawImportOptions> au::importexport::Au3Importer::rawImportOptions(trackedit::TrackId trackId) const
+{
+    auto it = m_rawImportOptions.find(trackId);
+    if (it == m_rawImportOptions.end()) {
+        return std::nullopt;
+    }
+    return it->second;
+}
+
+muse::async::Channel<au::trackedit::TrackId, au::importexport::RawImportOptions> au::importexport::Au3Importer::rawImported() const
+{
+    return m_rawImported;
 }
 
 bool au::importexport::Au3Importer::importLegacyAup(const muse::io::path_t& filePath)

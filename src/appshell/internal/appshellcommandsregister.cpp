@@ -208,6 +208,16 @@ const std::vector<CommandInfo> s_commandInfos = {
         Availability::UI
     },
     CommandInfo{
+        APP_TOGGLE_IMAGE_VIEWER_PANEL_COMMAND,
+        //: Command title: shown as a menu item or a button label; keep it short
+        TranslatableString("command", "Image viewer"),
+        //: Command description: shown as a tooltip; can be a full sentence
+        TranslatableString("command_description", "Show/hide image viewer"),
+        InputSchema(),
+        Decoration(rcommand::Checkable::Yes),
+        Availability::UI
+    },
+    CommandInfo{
         APP_TOGGLE_MACRO_MANAGER_PANEL_COMMAND,
         //: Command title: shown as a menu item or a button label; keep it short
         TranslatableString("command", "&Macro manager"),
