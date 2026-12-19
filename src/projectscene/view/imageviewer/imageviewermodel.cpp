@@ -3,6 +3,7 @@
 */
 #include "imageviewermodel.h"
 
+#include <QFile>
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -179,6 +180,127 @@ void ImageViewerModel::refresh()
 {
     updateTrackList();
     rebuildImage();
+}
+
+namespace {
+bool writeUncompressedTiff(const QImage& sourceImage, const QString& filePath)
+{
+    QImage img = sourceImage;
+    int spp = 3;
+    uint16_t photometric = 2; // RGB
+
+    if (img.format() == QImage::Format_Grayscale8) {
+        spp = 1;
+        photometric = 1; // BlackIsZero
+    } else if (img.hasAlphaChannel()) {
+        img = img.convertToFormat(QImage::Format_RGBA8888);
+        spp = 4;
+    } else {
+        img = img.convertToFormat(QImage::Format_RGB888);
+        spp = 3;
+    }
+
+    const uint32_t width = static_cast<uint32_t>(img.width());
+    const uint32_t height = static_cast<uint32_t>(img.height());
+    const uint32_t rowBytes = width * static_cast<uint32_t>(spp);
+    const uint32_t totalPixelBytes = rowBytes * height;
+
+    const uint16_t numEntries = (spp == 4) ? 11 : 10;
+    const uint32_t ifdOffset = 8;
+    const uint32_t ifdSize = 2 + static_cast<uint32_t>(numEntries) * 12 + 4;
+    const uint32_t bpsBytes = (spp > 1) ? static_cast<uint32_t>(spp) * 2 : 0;
+    const uint32_t bpsOffset = ifdOffset + ifdSize;
+    const uint32_t pixelOffset = bpsOffset + bpsBytes;
+
+    QByteArray out;
+    out.reserve(static_cast<qsizetype>(pixelOffset + totalPixelBytes));
+
+    auto appendU16 = [&](uint16_t v) {
+        out.append(static_cast<char>(v & 0xFF));
+        out.append(static_cast<char>((v >> 8) & 0xFF));
+    };
+    auto appendU32 = [&](uint32_t v) {
+        out.append(static_cast<char>(v & 0xFF));
+        out.append(static_cast<char>((v >> 8) & 0xFF));
+        out.append(static_cast<char>((v >> 16) & 0xFF));
+        out.append(static_cast<char>((v >> 24) & 0xFF));
+    };
+    auto appendEntry = [&](uint16_t tag, uint16_t type, uint32_t count, uint32_t valueOrOffset) {
+        appendU16(tag);
+        appendU16(type);
+        appendU32(count);
+        appendU32(valueOrOffset);
+    };
+
+    // TIFF little-endian header
+    out.append("II", 2);
+    appendU16(42);
+    appendU32(ifdOffset);
+
+    // IFD entries (sorted by tag ascending)
+    appendU16(numEntries);
+    appendEntry(256, 4, 1, width);                                      // ImageWidth
+    appendEntry(257, 4, 1, height);                                     // ImageLength
+    appendEntry(258, 3, static_cast<uint32_t>(spp), spp > 1 ? bpsOffset : 8); // BitsPerSample
+    appendEntry(259, 3, 1, 1);                                          // Compression: None
+    appendEntry(262, 3, 1, photometric);                                // PhotometricInterpretation
+    appendEntry(273, 4, 1, pixelOffset);                                // StripOffsets
+    appendEntry(277, 3, 1, static_cast<uint32_t>(spp));                 // SamplesPerPixel
+    appendEntry(278, 4, 1, height);                                     // RowsPerStrip
+    appendEntry(279, 4, 1, totalPixelBytes);                            // StripByteCounts
+    appendEntry(284, 3, 1, 1);                                          // PlanarConfiguration: Chunky
+    if (spp == 4) {
+        appendEntry(338, 3, 1, 2);                                      // ExtraSamples: Unassociated alpha
+    }
+    appendU32(0);                                                       // Next IFD = 0
+
+    if (spp > 1) {
+        for (int i = 0; i < spp; ++i) {
+            appendU16(8);
+        }
+    }
+
+    for (uint32_t y = 0; y < height; ++y) {
+        out.append(reinterpret_cast<const char*>(img.constScanLine(static_cast<int>(y))), static_cast<qsizetype>(rowBytes));
+    }
+
+    QFile f(filePath);
+    if (!f.open(QIODevice::WriteOnly)) {
+        return false;
+    }
+    return f.write(out) == out.size();
+}
+}
+
+void ImageViewerModel::saveImage()
+{
+    if (m_image.isNull() || !interactive()) {
+        return;
+    }
+
+    const std::vector<std::string> filter {
+        "PNG (*.png)",
+        "TIFF (*.tif *.tiff)",
+        "BMP (*.bmp)"
+    };
+
+    const muse::io::path_t selectedPath = interactive()->selectSavingFileSync(
+        muse::trc("projectscene", "Save Image"), muse::io::path_t(), filter);
+
+    if (selectedPath.empty()) {
+        return;
+    }
+
+    const QString pathStr = selectedPath.toQString();
+    const bool isTiff = pathStr.endsWith(QStringLiteral(".tif"), Qt::CaseInsensitive)
+                        || pathStr.endsWith(QStringLiteral(".tiff"), Qt::CaseInsensitive);
+
+    const bool ok = isTiff ? writeUncompressedTiff(m_image, pathStr) : m_image.save(pathStr);
+    if (!ok) {
+        interactive()->error(
+            muse::trc("projectscene", "Save Image"),
+            muse::trc("projectscene", "Failed to save image file."));
+    }
 }
 
 int ImageViewerModel::imageWidth() const

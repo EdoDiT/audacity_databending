@@ -1,15 +1,32 @@
-# Audacity
+# Audacity Databending
 
-[![Coverage](https://s3.us-east-1.amazonaws.com/extensions.musescore.org/test/code_coverage/au_coverage_badge.svg)](https://github.com/audacity/audacity/actions/workflows/au4_check_unit_tests.yml)
+An **Audacity 4** fork for **audio databending**: import raw/uncompressed images as audio, apply audio effects, and view or save the resulting image live.
 
-[**Audacity**](https://www.audacityteam.org) is an easy-to-use, multi-track audio editor and recorder for Windows, macOS, GNU/Linux and other operating systems. More info can be found on https://www.audacityteam.org
+## What Changed (vs. Upstream Audacity 4)
+- **Live Image Viewer** (docked below the waveform; **View → Image viewer**):
+  - Updates automatically on import, effects, undo/redo, and track changes.
+  - Supports **RGB/RGBA/BGR/BGRA/Grayscale**, **Planar RGB/RGBA** (per-channel), **Unsigned/Signed 8/16/24/32-bit**, **32-bit Float**, **U-Law**, **A-Law**, **BE** (big-endian), **Interleave**, **Width/Height/Auto**, **Offset**, **Zoom/Pan/Fit**, and **All tracks (Mix)**.
+  - **Save Image…** exports directly to `.png`, `.bmp`, or uncompressed `.tif` (built-in TIFF writer).
+- **`File → Import → Raw Data…`**: Restores raw binary import (`*.*`) with encoding, endianness, mono/stereo, offset, and sample rate options, auto-syncing encoding to the Image viewer.
+- **Dither-Free RAW Export**: Disables dither on `RAW (header-less)` export so 8-bit raw exports don't corrupt image headers.
 
-## This repository is currently undergoing major structural change.
+## Build & Run (Windows)
+**Prerequisites:** Git (with `git submodule update --init --recursive --depth 1`), CMake (≥ 3.24), Ninja, VS 2022 C++ Build Tools (`x64`), Qt `6.11.x` (`win64_msvc2022_64` + `qt5compat`, `qtnetworkauth`, `qtshadertools`, `qtwebsockets`, `qtgraphs`, `qtquick3d`).
 
-We're currently working on Audacity 4, which means an entirely new UI and also refactorings aplenty. As such, the `master` branch is currently not particularly friendly to new contributors. It is still possible to submit patches to Audacity 3.x; make sure you branch off `audacity3` if you choose to do so. Build instructions for 3.x can be found [here](https://github.com/audacity/audacity/blob/release-3.7.0/BUILDING.md); build instructions for Audacity 4 can be found [here](https://github.com/audacity/audacity/blob/master/BUILDING.md).
+From **x64 Native Tools Command Prompt for VS 2022** (use a short build path like `F:\ab` to avoid Windows `MAX_PATH`):
+```bat
+set PATH=E:\Qt\6.11.2\msvc2022_64\bin;%PATH%
+cmake -S . -B F:/ab -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_PREFIX_PATH=E:/Qt/6.11.2/msvc2022_64
+cmake --build F:/ab
+cmake --install F:/ab --prefix "E:/Programs/Programs Files/Audacity"
+```
+Run `"E:\Programs\Programs Files\Audacity\bin\Audacity4.exe"`.
 
-You can stay updated with our efforts on [YouTube](https://youtube.com/@audacity), [Discord](https://discord.gg/audacity) and [our blog](https://audacityteam.org/blog).
+## Usage
+1. Save an uncompressed image (e.g., uncompressed `.tif` with IBM PC byte order, Interleaved or Per-Channel).
+2. **File → Import → Raw Data…** → pick **Unsigned 8-bit PCM** *(or **U-Law**)*, **2 Channels (Stereo)**, Offset `0`.
+3. In the **Image viewer**, set **Width** (and **Height** or `0` for Auto), choose **RGB (24-bit)** *(Interleaved)* or **Planar RGB** *(Per-Channel)*, keep **Interleave** checked, and adjust **Offset** if needed.
+4. Apply audio effects to the waveform *(avoid the start/end if exporting back to `.tif`)*, then click **Save Image…** to export `.png`/`.tif`/`.bmp`.
 
 ## License
-
-Audacity is open source software licensed GPLv3. Most code files are GPLv2-or-later, with the notable exceptions being `/au3/lib-src` (which contains third party libraries), as well as VST3-related code. Documentation is licensed CC-by 3.0 unless otherwise noted. Details can be found in the [license file](LICENSE.txt).
+Based on [Audacity](https://www.audacityteam.org) (GPLv3; see [LICENSE.txt](LICENSE.txt) and [BUILDING.md](BUILDING.md)).

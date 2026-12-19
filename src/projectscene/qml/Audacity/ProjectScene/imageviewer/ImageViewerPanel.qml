@@ -201,6 +201,18 @@ Item {
                     text: imageModel.statusText
                     opacity: 0.75
                 }
+
+                FlatButton {
+                    text: qsTrc("projectscene", "Save Image…")
+                    implicitHeight: 24
+                    enabled: imageModel.hasImage
+                    navigation.panel: navPanel
+                    navigation.order: 8
+
+                    onClicked: {
+                        imageModel.saveImage()
+                    }
+                }
             }
         }
 

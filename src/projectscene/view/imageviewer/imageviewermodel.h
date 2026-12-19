@@ -13,6 +13,7 @@
 #include "modularity/ioc.h"
 #include "context/iglobalcontext.h"
 #include "importexport/import/iimporter.h"
+#include "interactive/iinteractive.h"
 #include "trackedit/iprojecthistory.h"
 #include "trackedit/iselectioncontroller.h"
 
@@ -42,6 +43,7 @@ class ImageViewerModel : public QObject, public QQmlParserStatus, public muse::C
 
     muse::ContextInject<context::IGlobalContext> globalContext = { this };
     muse::ContextInject<importexport::IImporter> importer = { this };
+    muse::ContextInject<muse::IInteractive> interactive = { this };
     muse::ContextInject<trackedit::IProjectHistory> projectHistory = { this };
     muse::ContextInject<trackedit::ISelectionController> selectionController = { this };
 
@@ -109,6 +111,7 @@ public:
 
     Q_INVOKABLE void autoSquareWidth();
     Q_INVOKABLE void refresh();
+    Q_INVOKABLE void saveImage();
 
 signals:
     void imageWidthChanged();

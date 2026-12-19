@@ -688,6 +688,17 @@ ExportResult PCMExportProcessor::Process(ExportProcessorDelegate& delegate)
 {
     delegate.SetStatusString(context.status);
 
+    const bool isRawExport = ((context.info.format & SF_FORMAT_TYPEMASK) == SF_FORMAT_RAW);
+    const DitherType savedDither = gHighQualityDither;
+    if (isRawExport) {
+        gHighQualityDither = DitherType::none;
+    }
+    auto restoreDither = finally([&] {
+        if (isRawExport) {
+            gHighQualityDither = savedDither;
+        }
+    });
+
     auto exportResult = ExportResult::Success;
 
     {
