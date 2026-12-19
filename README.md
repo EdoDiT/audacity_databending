@@ -2,6 +2,8 @@
 
 An **Audacity 4** fork for **audio databending**: import raw/uncompressed images as audio, apply audio effects, and view or save the resulting image live.
 
+> **Download:** Get the prebuilt Windows (x64) portable `.zip` from [Releases](../../releases/latest).
+
 ## What Changed (vs. Upstream Audacity 4)
 - **Live Image Viewer** (docked below the waveform; **View → Image viewer**):
   - Updates automatically on import, effects, undo/redo, and track changes.
